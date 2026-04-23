@@ -29,36 +29,12 @@ from kafka_utils.util.zookeeper import ZK
 class MinIsrCmd(KafkaCheckCmd):
 
     def build_subparser(self, subparsers: Any) -> Any:
-        subparser = subparsers.add_parser(
-            'min_isr',
-            description='Check min isr number for each topic in the cluster.',
-            help='This command will check actual number of insync replicas for each '
-                 'topic-partition in the cluster with configuration for that topic '
-                 'in Zookeeper or default min.isr param if it is specified and there '
-                 'is no settings in Zookeeper for partition.',
-        )
-        subparser.add_argument(
-            '--default-min-isr',
-            type=int,
-            default=1,
-            help='Default min.isr value for cases without settings in Zookeeper '
-            'for some topics. Default: %(default)s',
-        )
-        return subparser
+        pass
 
     def run_command(self) -> tuple[int, dict[str, Any]]:
         """Min_isr command, checks number of actual min-isr
         for each topic-partition with configuration for that topic."""
-        topics = get_topic_partition_metadata(self.cluster_config.broker_list)
-        not_in_sync = _process_metadata_response(
-            topics,
-            self.zk,
-            self.args.default_min_isr,
-        )
-
-        errcode = status_code.OK if not not_in_sync else status_code.CRITICAL
-        out = _prepare_output(not_in_sync, self.args.verbose, self.args.head)
-        return errcode, out
+        pass
 
 
 def get_min_isr(zk: ZK, topic: str) -> int | None:

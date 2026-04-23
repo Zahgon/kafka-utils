@@ -28,61 +28,12 @@ class CopyGroup(OffsetManagerBase):
 
     @classmethod
     def setup_subparser(cls, subparsers: Any) -> None:
-        parser_copy_group = subparsers.add_parser(
-            "copy_group",
-            description="Copy specified consumer group details to a new group.",
-        )
-        parser_copy_group.add_argument(
-            'source_groupid',
-            help="Consumer Group to be copied.",
-        )
-        parser_copy_group.add_argument(
-            'dest_groupid',
-            help="New name for the consumer group being copied to.",
-        )
-        parser_copy_group.add_argument(
-            "--topic",
-            help="Kafka topic whose offsets will be copied into destination group"
-            " If no topic is specificed all topic offsets will be copied.",
-        )
-        parser_copy_group.add_argument(
-            "--partitions",
-            nargs='+',
-            type=int,
-            help="List of partitions within the topic. If no partitions are "
-            "specified, offsets from all partitions of the topic shall "
-            "be copied.",
-        )
-        parser_copy_group.set_defaults(command=cls.run)
+        pass
 
     @classmethod
     def run(cls, args: argparse.Namespace, cluster_config: ClusterConfig) -> None:
-        if args.source_groupid == args.dest_groupid:
-            print(
-                "Error: Source group ID and destination group ID are same.",
-                file=sys.stderr,
-            )
-            sys.exit(1)
-        # Setup the Kafka client
-        client = KafkaToolClient(cluster_config.broker_list)
-        client.load_metadata_for_topics()
-        source_topics = cls.preprocess_args(
-            args.source_groupid,
-            args.topic,
-            args.partitions,
-            cluster_config,
-            client,
-            use_admin_client=args.use_admin_client,
-        )
-
-        cls.copy_group_kafka(
-            client,
-            source_topics,
-            args.source_groupid,
-            args.dest_groupid,
-        )
+        pass
 
     @classmethod
     def copy_group_kafka(cls, client: KafkaToolClient, topics: dict[str, list[int]], source_group: str, destination_group: str) -> None:
-        copied_offsets = get_current_consumer_offsets(client, source_group, topics)
-        set_consumer_offsets(client, destination_group, copied_offsets)
+        pass

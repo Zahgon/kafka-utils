@@ -137,42 +137,10 @@ class TopologyConfiguration:
 
     def load_topology_config(self) -> None:
         """Load the topology configuration"""
-        config_path = os.path.join(
-            self.kafka_topology_path,
-            f'{self.cluster_type}.yaml',
-        )
-        self.log.debug("Loading configuration from %s", config_path)
-        if os.path.isfile(config_path):
-            topology_config = load_yaml_config(config_path)
-        else:
-            raise MissingConfigurationError(
-                "Topology configuration {} for cluster {} "
-                "does not exist".format(
-                    config_path,
-                    self.cluster_type,
-                )
-            )
-        self.log.debug("Topology configuration %s", topology_config)
-        try:
-            self.clusters = topology_config['clusters']
-        except KeyError:
-            self.log.exception("Invalid topology file")
-            raise InvalidConfigurationError("Invalid topology file {}".format(
-                config_path))
-        if 'local_config' in topology_config:
-            self.local_config = topology_config['local_config']
+        pass
 
     def get_all_clusters(self) -> list[ClusterConfig]:
-        assert self.clusters is not None
-        return [
-            ClusterConfig(
-                type=self.cluster_type,
-                name=name,
-                broker_list=cluster['broker_list'],
-                zookeeper=cluster['zookeeper'],
-            )
-            for name, cluster in self.clusters.items()
-        ]
+        pass
 
     def get_cluster_by_name(self, name: str) -> ClusterConfig:
         assert self.clusters is not None

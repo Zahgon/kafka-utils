@@ -33,19 +33,7 @@ class KafkaToolProtocol(KafkaProtocol):
             group: string, the consumer group you are committing offsets for
             payloads: list of OffsetCommitRequestPayload
         """
-        return OffsetCommitRequest_v2(
-            consumer_group=group,
-            consumer_group_generation_id=kafka.protocol.commit.OffsetCommitRequest[2].DEFAULT_GENERATION_ID,
-            consumer_id='',
-            retention_time=kafka.protocol.commit.OffsetCommitRequest[2].DEFAULT_RETENTION_TIME,
-            topics=[(
-                topic,
-                [(
-                    partition,
-                    payload.offset,
-                    payload.metadata)
-                    for partition, payload in topic_payloads.items()])
-                for topic, topic_payloads in group_by_topic_and_partition(payloads).items()])
+        pass
 
     @classmethod
     def encode_consumer_metadata_request(cls, payloads: str) -> GroupCoordinatorRequest_v0:
@@ -55,7 +43,7 @@ class KafkaToolProtocol(KafkaProtocol):
         Arguments:
             payloads: string (consumer group)
         """
-        return GroupCoordinatorRequest_v0(payloads)
+        pass
 
     @classmethod
     def decode_consumer_metadata_response(cls, response: Response) -> ConsumerMetadataResponse:
@@ -65,9 +53,4 @@ class KafkaToolProtocol(KafkaProtocol):
         Arguments:
             response: response to decode
         """
-        return ConsumerMetadataResponse(
-            response.error_code,
-            response.coordinator_id,
-            response.host,
-            response.port,
-        )
+        pass

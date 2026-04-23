@@ -35,87 +35,8 @@ from kafka_utils.util.error import ConfigurationError
 
 
 def parse_args():
-    parser = argparse.ArgumentParser(
-        description="kafka-consumer-manager provides to ability to view and "
-        "manipulate consumer offsets for a specific consumer group.",
-    )
-    parser.add_argument(
-        '--cluster-type', '-t', dest='cluster_type', required=True,
-        help='Type of Kafka cluster. This is a mandatory option.',
-    )
-    parser.add_argument(
-        '--cluster-name', '-c', dest='cluster_name',
-        help='Kafka Cluster Name. If not specified, this defaults to the '
-        'local cluster.',
-    )
-    parser.add_argument(
-        '--discovery-base-path',
-        dest='discovery_base_path',
-        type=str,
-        help='Path of the directory containing the <cluster_type>.yaml config',
-    )
-    parser.add_argument(
-        '--verbose',
-        '-v',
-        dest='warn_verbose',
-        action='store_true',
-        help='Show WARNING level logging',
-    )
-    parser.add_argument(
-        '--vverbose',
-        '-vv',
-        dest='info_verbose',
-        action='store_true',
-        help='Show INFO level logging',
-    )
-    parser.add_argument(
-        '--vvverbose',
-        '-vvv',
-        dest='debug_verbose',
-        action='store_true',
-        help='Show DEBUG level logging',
-    )
-    parser.add_argument(
-        "--use-admin-client", action="store_true",
-        help="Use the Kafka AdminClient interface to fetch consumer "
-        "group offsets for quicker performance."
-    )
-    subparsers = parser.add_subparsers()
-
-    OffsetGet.add_parser(subparsers)
-    OffsetSave.add_parser(subparsers)
-    OffsetSet.add_parser(subparsers)
-    OffsetAdvance.add_parser(subparsers)
-    OffsetRewind.add_parser(subparsers)
-    WatermarkGet.add_parser(subparsers)
-    ListTopics.add_parser(subparsers)
-    ListGroups.add_parser(subparsers)
-    UnsubscribeTopics.add_parser(subparsers)
-    CopyGroup.add_parser(subparsers)
-    DeleteGroup.add_parser(subparsers)
-    RenameGroup.add_parser(subparsers)
-    OffsetRestore.add_parser(subparsers)
-    OffsetsForTimestamp.add_parser(subparsers)
-    OffsetSetTimestamp.add_parser(subparsers)
-    return parser.parse_args()
+    pass
 
 
 def run():
-    logging.basicConfig(level=logging.ERROR)
-    args = parse_args()
-    if args.warn_verbose:
-        logging.getLogger().setLevel(logging.WARNING)
-    if args.info_verbose:
-        logging.getLogger().setLevel(logging.INFO)
-    if args.debug_verbose:
-        logging.getLogger().setLevel(logging.DEBUG)
-    try:
-        conf = get_cluster_config(
-            args.cluster_type,
-            args.cluster_name,
-            args.discovery_base_path,
-        )
-    except ConfigurationError as e:
-        print(e, file=sys.stderr)
-        sys.exit(1)
-    args.command(args, conf)
+    pass

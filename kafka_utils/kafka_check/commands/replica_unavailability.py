@@ -29,27 +29,12 @@ from kafka_utils.util.metadata import REPLICA_NOT_AVAILABLE_ERROR
 class ReplicaUnavailabilityCmd(KafkaCheckCmd):
 
     def build_subparser(self, subparsers: Any) -> Any:
-        subparser = subparsers.add_parser(
-            'replica_unavailability',
-            description='Check availability of replicas for all brokers in cluster.',
-            help='This command will fail if there are any replicas which are not'
-                 ' available for communication in the cluster.',
-        )
-        return subparser
+        pass
 
     def run_command(self) -> tuple[int, dict[str, Any]]:
         """replica_unavailability command, checks number of replicas not available
         for communication over all brokers in the Kafka cluster."""
-        result = cast(Tuple[Set[Tuple[str, int]], Set[int]], get_topic_partition_with_error(
-            self.cluster_config,
-            REPLICA_NOT_AVAILABLE_ERROR,
-            fetch_unavailable_brokers=True,
-        ))
-        replica_unavailability, unavailable_brokers = result
-
-        errcode = status_code.OK if not replica_unavailability else status_code.CRITICAL
-        out = _prepare_output(replica_unavailability, unavailable_brokers, self.args.verbose, self.args.head)
-        return errcode, out
+        pass
 
 
 def _prepare_output(partitions: Collection[tuple[str, int]], unavailable_brokers: set[int], verbose: bool, head_limit: int) -> dict[str, Any]:

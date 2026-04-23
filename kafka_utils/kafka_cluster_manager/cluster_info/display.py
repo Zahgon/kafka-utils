@@ -347,9 +347,7 @@ def display_movements_stats(ct: ClusterTopology, base_assignment: dict[tuple[str
 def display_cluster_topology_stats(cluster_topology: ClusterTopology, base_assignment: dict[tuple[str, int], list[int]] | None = None) -> None:
     if base_assignment:
         def get_replication_group_id(broker: Broker) -> str:
-            replication_group = cluster_topology.brokers[broker.id].replication_group
-            assert replication_group is not None
-            return replication_group.id
+            pass
 
         base_cluster_topology = ClusterTopology(
             base_assignment,
@@ -379,66 +377,16 @@ def display_cluster_topology_stats(cluster_topology: ClusterTopology, base_assig
 
 
 def display_cluster_topology(cluster_topology: ClusterTopology) -> None:
-    print(assignment_to_plan(cluster_topology.assignment))
+    pass
 
 
 def display_assignment_changes(plan_details: tuple[list[tuple[str, str]], list[tuple[str, str]], int], to_log: bool = True) -> None:
     """Display current and proposed changes in
     topic-partition to replica layout over brokers.
     """
-    curr_plan_list, new_plan_list, total_changes = plan_details
-    action_cnt = f'\n[INFO] Total actions required {total_changes}'
-    _log_or_display(to_log, action_cnt)
-    action_cnt = (
-        '[INFO] Total actions that will be executed {}'
-        .format(len(new_plan_list))
-    )
-    _log_or_display(to_log, action_cnt)
-    changes = ('[INFO] Proposed Changes in current cluster-layout:\n')
-    _log_or_display(to_log, changes)
-
-    tp_str = 'Topic - Partition'
-    curr_repl_str = 'Previous-Assignment'
-    new_rep_str = 'Proposed-Assignment'
-    tp_list = [tp_repl[0] for tp_repl in curr_plan_list]
-
-    # Display heading
-    msg = '=' * 80
-    _log_or_display(to_log, msg)
-    row = (
-        '{tp:^30s}: {curr_rep_str:^20s} ==> {new_rep_str:^20s}' .format(
-            tp=tp_str,
-            curr_rep_str=curr_repl_str,
-            new_rep_str=new_rep_str,
-        )
-    )
-    _log_or_display(to_log, row)
-    msg = '=' * 80
-    _log_or_display(to_log, msg)
-
-    # Display each topic-partition list with changes
-    tp_list_sorted = sorted(tp_list, key=lambda tp: (tp[0], tp[1]))
-    for tp in tp_list_sorted:
-        curr_repl = [
-            tp_repl[1] for tp_repl in curr_plan_list if tp_repl[0] == tp
-        ][0]
-        proposed_repl = [
-            tp_repl[1] for tp_repl in new_plan_list if tp_repl[0] == tp
-        ][0]
-        tp_str = f'{tp[0]} - {tp[1]:<2d}'
-        row = (
-            '{tp:<30s}: {curr_repl:<20s} ==> {proposed_repl:<20s}'.format(
-                tp=tp_str,
-                curr_repl=curr_repl,
-                proposed_repl=proposed_repl,
-            )
-        )
-        _log_or_display(to_log, row)
+    pass
 
 
 def _log_or_display(to_log: bool, msg: str) -> None:
     """Log or display the information."""
-    if to_log:
-        _log.info(msg)
-    else:
-        print(msg)
+    pass

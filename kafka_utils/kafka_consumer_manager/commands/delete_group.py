@@ -27,39 +27,13 @@ class DeleteGroup(OffsetWriter):
 
     @classmethod
     def setup_subparser(cls, subparsers: Any):
-        parser_delete_group = subparsers.add_parser(
-            "delete_group",
-            description="Delete a consumer group by groupid. This "
-            "tool shall delete all group offset metadata from Zookeeper.",
-            add_help=False
-        )
-        parser_delete_group.add_argument(
-            "-h", "--help", action="help",
-            help="Show this help message and exit."
-        )
-        parser_delete_group.add_argument(
-            'groupid',
-            help="Consumer Group IDs whose metadata shall be deleted."
-        )
-        parser_delete_group.set_defaults(command=cls.run)
+        pass
 
     @classmethod
     def run(cls, args: argparse.Namespace, cluster_config: ClusterConfig) -> None:
         # Setup the Kafka client
-        client = KafkaToolClient(cluster_config.broker_list)
-        client.load_metadata_for_topics()
-
-        topics_dict = cls.preprocess_args(
-            args.groupid,
-            None,
-            None,
-            cluster_config,
-            client,
-            use_admin_client=args.use_admin_client,
-        )
-        cls.delete_group_kafka(client, args.groupid, topics_dict)
+        pass
 
     @classmethod
     def delete_group_kafka(cls, client: KafkaToolClient, group: str, topics: dict[str, dict[int, int]]) -> None:
-        new_offsets = nullify_offsets(topics)
-        set_consumer_offsets(client, group, new_offsets)
+        pass

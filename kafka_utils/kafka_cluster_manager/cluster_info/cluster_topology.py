@@ -76,78 +76,29 @@ class ClusterTopology:
 
     def _build_brokers(self, brokers: dict[int, dict[str, Any] | None]) -> None:
         """Build broker objects using broker-ids."""
-        for broker_id, metadata in brokers.items():
-            self.brokers[broker_id] = self._create_broker(broker_id, metadata)
+        pass
 
     def _create_broker(self, broker_id: int, metadata: dict[str, Any] | None = None) -> Broker:
         """Create a broker object and assign to a replication group.
         A broker object with no metadata is considered inactive.
         An inactive broker may or may not belong to a group.
         """
-        broker = Broker(broker_id, metadata)
-        if not metadata:
-            broker.mark_inactive()
-        rg_id = self.extract_group(broker)
-        group = self.rgs.setdefault(rg_id, ReplicationGroup(rg_id))
-        group.add_broker(broker)
-        broker.replication_group = group
-        return broker
+        pass
 
     def _build_partitions(self, assignment: dict[tuple[str, int], list[int]]) -> None:
         """Builds all partition objects and update corresponding broker and
         topic objects.
         """
-        self.partitions = {}
-        for partition_name, replica_ids in assignment.items():
-            # Get topic
-            topic_id = partition_name[0]
-            partition_id = partition_name[1]
-            topic = self.topics.setdefault(
-                topic_id,
-                Topic(topic_id, replication_factor=len(replica_ids))
-            )
-
-            # Creating partition object
-            partition = Partition(
-                topic,
-                partition_id,
-                weight=self.partition_measurer.get_weight(partition_name),
-                size=self.partition_measurer.get_size(partition_name),
-            )
-            self.partitions[partition_name] = partition
-            topic.add_partition(partition)
-
-            # Updating corresponding broker objects
-            for broker_id in replica_ids:
-                # Check if broker-id is present in current active brokers
-                if broker_id not in list(self.brokers.keys()):
-                    self.log.warning(
-                        "Broker %s containing partition %s is not in "
-                        "active brokers.",
-                        broker_id,
-                        partition,
-                    )
-                    self.brokers[broker_id] = self._create_broker(broker_id)
-
-                self.brokers[broker_id].add_partition(partition)
+        pass
 
     @property
     def active_brokers(self) -> set[Broker]:
         """Set of brokers that are not inactive or decommissioned."""
-        return {
-            broker for broker in self.brokers.values()
-            if not broker.inactive and not broker.decommissioned
-        }
+        pass
 
     @property
     def assignment(self) -> dict[tuple[str, int], list[int]]:
-        assignment = {}
-        for partition in self.partitions.values():
-            assignment[
-                (partition.topic.id, partition.partition_id)
-            ] = [broker.id for broker in partition.replicas]
-        # assignment map created in sorted order for deterministic solution
-        return OrderedDict(sorted(list(assignment.items()), key=lambda t: t[0]))
+        pass
 
     def replace_broker(self, source_id: int, dest_id: int) -> None:
         """Move all partitions in source broker to destination broker.
@@ -156,26 +107,7 @@ class ClusterTopology:
         :param dest_id: destination broker-id, or None (to remove source broker)
         :raises: InvalidBrokerIdError, when either of given broker-ids is invalid.
         """
-        try:
-            source = self.brokers[source_id]
-            dest = None
-            if dest_id is not None:
-                dest = self.brokers[dest_id]
-            # Move all partitions from source to destination broker
-            for partition in source.partitions.copy():  # Partitions set changes
-                # We cannot move partition directly since that re-orders the
-                # replicas for the partition
-                source.partitions.remove(partition)
-                if dest:
-                    dest.partitions.add(partition)
-                # Replace broker in replica
-                partition.replace(source, dest)
-
-        except KeyError as e:
-            self.log.error("Invalid broker id %s.", e.args[0])
-            raise InvalidBrokerIdError(
-                f"Broker id {e.args[0]} does not exist in cluster"
-            )
+        pass
 
     def update_cluster_topology(self, assignment: dict[tuple[str, int], list[int]]) -> None:
         """Modify the cluster-topology with given assignment.

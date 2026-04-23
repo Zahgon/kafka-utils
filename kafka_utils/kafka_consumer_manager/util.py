@@ -36,35 +36,7 @@ CONSUMER_OFFSET_TOPIC = '__consumer_offsets'
 
 def preprocess_topics(source_groupid, source_topics, dest_groupid, topics_dest_group):
     """Pre-process the topics in source and destination group for duplicates."""
-    # Is the new consumer already subscribed to any of these topics?
-    common_topics = [topic for topic in topics_dest_group if topic in source_topics]
-    if common_topics:
-        print(
-            "Error: Consumer Group ID: {groupid} is already "
-            "subscribed to following topics: {topic}.\nPlease delete this "
-            "topics from new group before re-running the "
-            "command.".format(
-                groupid=dest_groupid,
-                topic=', '.join(common_topics),
-            ),
-            file=sys.stderr,
-        )
-        sys.exit(1)
-    # Let's confirm what the user intends to do.
-    if topics_dest_group:
-        in_str = (
-            "New Consumer Group: {dest_groupid} already "
-            "exists.\nTopics subscribed to by the consumer groups are listed "
-            "below:\n{source_groupid}: {source_group_topics}\n"
-            "{dest_groupid}: {dest_group_topics}\nDo you intend to copy into"
-            "existing consumer destination-group? (y/n)".format(
-                source_groupid=source_groupid,
-                source_group_topics=source_topics,
-                dest_groupid=dest_groupid,
-                dest_group_topics=topics_dest_group,
-            )
-        )
-        prompt_user_input(in_str)
+    pass
 
 
 def create_offsets(zk, consumer_group, offsets):
@@ -77,23 +49,7 @@ def create_offsets(zk, consumer_group, offsets):
     :param offsets: Offsets of all topic-partitions
     :type offsets: dict(topic, dict(partition, offset))
     """
-    # Create new offsets
-    for topic, partition_offsets in offsets.items():
-        for partition, offset in partition_offsets.items():
-            new_path = "/consumers/{groupid}/offsets/{topic}/{partition}".format(
-                groupid=consumer_group,
-                topic=topic,
-                partition=partition,
-            )
-            try:
-                zk.create(new_path, value=offset, makepath=True)
-            except NodeExistsError:
-                print(
-                    "Error: Path {path} already exists. Please re-run the "
-                    "command.".format(path=new_path),
-                    file=sys.stderr,
-                )
-                raise
+    pass
 
 
 def fetch_offsets(zk, consumer_group, topics):
@@ -104,18 +60,7 @@ def fetch_offsets(zk, consumer_group, topics):
     :type consumer_group: int
     :rtype: dict(topic, dict(partition, offset))
     """
-    source_offsets = defaultdict(dict)
-    for topic, partitions in topics.items():
-        for partition in partitions:
-            offset, _ = zk.get(
-                "/consumers/{groupid}/offsets/{topic}/{partition}".format(
-                    groupid=consumer_group,
-                    topic=topic,
-                    partition=partition,
-                )
-            )
-            source_offsets[topic][partition] = offset
-    return source_offsets
+    pass
 
 
 def prompt_user_input(in_str):
@@ -260,33 +205,13 @@ class KafkaAdminGroupReader:
         )
 
     def read_group(self, groupid: int) -> list[str]:
-        topics = set()
-        group_offsets = self.admin_client.list_consumer_group_offsets(groupid)
-        for tp in group_offsets.keys():
-            topics.add(tp.topic)
-
-        return list(topics)
+        pass
 
     def read_groups(self, groupids: list[int] | None = None, list_only: bool = False) -> dict[int, list[str]]:
-        if groupids is None:
-            groupids = self._list_groups()
-
-        if list_only:
-            return {groupid: [] for groupid in groupids}
-
-        groups = {}
-        for groupid in groupids:
-            topics = self.read_group(groupid)
-            groups[groupid] = topics
-
-        return groups
+        pass
 
     def _list_groups(self) -> list[int]:
-        groups_and_protocol_types = self.admin_client.list_consumer_groups()
-        return [
-            gpt[0]
-            for gpt in groups_and_protocol_types
-        ]
+        pass
 
 
 class KafkaGroupReader:
@@ -299,153 +224,28 @@ class KafkaGroupReader:
         self._finished = False
 
     def read_group(self, group_id):
-        partition_count = get_offset_topic_partition_count(self.kafka_config)
-        partition = get_group_partition(group_id, partition_count)
-        return self.read_groups(partition)[group_id]
+        pass
 
     def read_groups(self, partition=None, list_only: bool = False) -> dict[int, list[str]]:
-        self.consumer = KafkaConsumer(
-            group_id='offset_monitoring_consumer',
-            bootstrap_servers=self.kafka_config.broker_list,
-            auto_offset_reset='earliest',
-            enable_auto_commit=False,
-            consumer_timeout_ms=30000,
-            fetch_max_wait_ms=2000,
-            max_partition_fetch_bytes=10 * 1024 * 1024,  # 10MB
-        )
-
-        # Fetch metadata as partitions_for_topic only returns locally cached metadata
-        # See https://github.com/dpkp/kafka-python/issues/1742
-        self.consumer.topics()
-
-        if partition is not None:
-            self.active_partitions = {
-                partition: TopicPartition(CONSUMER_OFFSET_TOPIC, partition),
-            }
-        else:
-            self.active_partitions = {
-                p: TopicPartition(CONSUMER_OFFSET_TOPIC, p)
-                for p in self.consumer.partitions_for_topic(CONSUMER_OFFSET_TOPIC)
-            }
-        self.watermarks = self.get_current_watermarks(list(self.active_partitions.values()))
-        # Active partitions are not empty. Remove the empty ones.
-        self.active_partitions = {
-            p: tp for p, tp in self.active_partitions.items()
-            if tp.partition in self.watermarks and
-            self.watermarks[tp.partition].highmark > 0 and
-            self.watermarks[tp.partition].highmark > self.watermarks[tp.partition].lowmark
-        }
-        # Cannot consume if there are no active partitions
-        if not self.active_partitions:
-            return {}
-
-        self.consumer.assign(list(self.active_partitions.values()))
-        self.log.info("Consuming from %s", self.active_partitions)
-
-        message_iterator = iter(self.consumer)
-
-        while not self.finished():
-            try:
-                message = next(message_iterator)
-            except StopIteration:
-                continue
-            # Stop when reaching the last message written to the
-            # __consumer_offsets topic when KafkaGroupReader first started
-            if message.offset >= self.watermarks[message.partition].highmark - 1:
-                self.remove_partition_from_consumer(message.partition)
-            self.process_consumer_offset_message(message)
-
-        self._remove_unsubscribed_topics()
-
-        return {
-            group: topics.keys()
-            for group, topics in self._kafka_groups.items()
-            if topics
-        }
+        pass
 
     def _remove_unsubscribed_topics(self):
-        for group, topics in list(self._kafka_groups.items()):
-            for topic, partitions in list(topics.items()):
-                # If offsets for all partitions are 0, consider the topic as unsubscribed
-                if not any(partitions.values()):
-                    del self._kafka_groups[group][topic]
-                    self.log.info(f"Removed group {group} topic {topic} from list of groups")
+        pass
 
     def remove_partition_from_consumer(self, partition):
-        deleted = self.active_partitions.pop(partition)
-        # Terminate if there are no more partitions to consume
-        if not self.active_partitions:
-            self.log.info("Completed reading from all partitions")
-            self._finished = True
-            return
-        # Reassign the remaining partitions to the consumer while saving the
-        # position
-        positions = [
-            (p, self.consumer.position(p))
-            for p in self.active_partitions.values()
-        ]
-        self.consumer.assign(list(self.active_partitions.values()))
-        for topic_partition, position in positions:
-            self.consumer.seek(topic_partition, position)
-        self.log.info(
-            "Completed reading from %s. Remaining partitions: %s",
-            deleted,
-            self.active_partitions,
-        )
+        pass
 
     def parse_consumer_offset_message(self, message) -> tuple[str, str, int, int]:
-        key = message.key
-        ((key_schema,), cur) = relative_unpack(b'>h', key, 0)
-        if key_schema not in [0, 1]:
-            raise InvalidMessageException()   # This is not an offset commit message
-        (group, cur) = read_short_string(key, cur)
-        (topic, cur) = read_short_string(key, cur)
-        ((partition,), cur) = relative_unpack(b'>l', key, cur)
-        if message.value:
-            value = message.value
-            ((value_schema,), cur) = relative_unpack(b'>h', value, 0)
-            if value_schema not in [0, 1, 3]:
-                raise InvalidMessageException()  # Unrecognized message value
-            ((offset,), cur) = relative_unpack(b'>q', value, cur)
-        else:
-            offset = None  # Offset was deleted
-        return group.decode(), topic.decode(), partition, offset
+        pass
 
     def process_consumer_offset_message(self, message):
-        try:
-            group, topic, partition, offset = self.parse_consumer_offset_message(message)
-        except InvalidMessageException:
-            return
-
-        if offset is not None:
-            self._kafka_groups[group][topic][partition] = offset
-            self.log.info(
-                "Updated group {group} topic {topic} and updated offset in list of groups".format(
-                    group=group,
-                    topic=topic,
-                ),
-            )
-        # TODO: check if we can ever find an offset commit message with message.value is None
-        elif offset is None and group in self._kafka_groups and \
-                topic in self._kafka_groups[group]:  # No offset means topic deletion
-            del self._kafka_groups[group][topic]
-            self.log.info(f"Removed group {group} topic {topic} from list of groups")
+        pass
 
     def get_current_watermarks(self, partitions=None):
-        client = KafkaToolClient(self.kafka_config.broker_list)
-        client.load_metadata_for_topics(CONSUMER_OFFSET_TOPIC)
-        offsets = get_topics_watermarks(
-            client,
-            [CONSUMER_OFFSET_TOPIC],
-        )
-        partitions_set = {tp.partition for tp in partitions} if partitions else None
-        return {part: offset for part, offset
-                in offsets[CONSUMER_OFFSET_TOPIC].items()
-                if offset.highmark > offset.lowmark and
-                (partitions is None or part in partitions_set)}
+        pass
 
     def finished(self):
-        return self._finished
+        pass
 
 
 def get_kafka_group_reader(cluster_config, use_admin_client=False) -> KafkaGroupReader | KafkaAdminGroupReader:

@@ -119,7 +119,7 @@ R = TypeVar('R', bound=Union[SupportsLessThan, SupportsGreaterThan])
 
 def groupsortby(data: list[T], key: Callable[[T], R]) -> Iterator[tuple[R, Iterator[T]]]:
     """Sort and group by the same key."""
-    return groupby(sorted(data, key=key), key)
+    pass
 
 
 V = TypeVar('V')
@@ -127,18 +127,12 @@ V = TypeVar('V')
 
 def dict_merge(set1: dict[T, V], set2: dict[T, V]) -> dict[T, V]:
     """Joins two dictionaries."""
-    return dict(list(set1.items()) + list(set2.items()))
+    pass
 
 
 def to_h(num: float | None, suffix: str = 'B') -> str:
     """Converts a byte value in human readable form."""
-    if num is None:  # Show None when data is missing
-        return "None"
-    for unit in ['', 'Ki', 'Mi', 'Gi', 'Ti', 'Pi', 'Ei', 'Zi']:
-        if abs(num) < 1024.0:
-            return f"{num:3.1f}{unit}{suffix}"
-        num /= 1024.0
-    return "{:.1f}{}{}".format(num, 'Yi', suffix)
+    pass
 
 
 def to_int(num: int | None) -> str:
@@ -146,9 +140,7 @@ def to_int(num: int | None) -> str:
     Converts 'num' to int representation in string
     or to "None" in case of None.
     """
-    if num is None:
-        return "None"
-    return f"{num:.0f}"
+    pass
 
 
 def to_float(num: float | None) -> str:
@@ -156,9 +148,7 @@ def to_float(num: float | None) -> str:
     Converts 'num' to float representation in string
     or to "None" in case of None.
     """
-    if num is None:
-        return "None"
-    return f"{num:.2f}"
+    pass
 
 
 def format_to_json(data: Any) -> str:

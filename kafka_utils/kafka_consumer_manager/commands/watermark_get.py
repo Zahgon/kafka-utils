@@ -26,81 +26,17 @@ class WatermarkGet(OffsetManagerBase):
 
     @classmethod
     def setup_subparser(cls, subparsers):
-        parser_offset_get = subparsers.add_parser(
-            "get_topic_watermark", description="Get consumer offsets for the"
-            " specified topics", add_help=False
-        )
-        parser_offset_get.add_argument(
-            "-h", "--help", action="help", help="Show help message and exit."
-        )
-        parser_offset_get.add_argument(
-            "topic", help="Kafka topic whose offsets shall be fetched. Regex"
-            "are also supported. Default is regex, unless -e or --exact is "
-            "provided, when exact topic name is considered"
-        )
-        parser_offset_get.add_argument(
-            "-r", "--regex", action="store_true", help="Match the topic "
-            "with regex, if not provided, topic will be considered as an exact input"
-        )
-        parser_offset_get.add_argument(
-            "-j", "--json", action="store_true",
-            help="Export data in json format."
-        )
-        parser_offset_get.set_defaults(command=cls.run)
+        pass
 
     @classmethod
     def run(cls, args, cluster_config):
         # Setup the Kafka client
-        client = KafkaToolClient(cluster_config.broker_list)
-        client.load_metadata_for_topics()
-        watermarks = {}
-
-        if args.regex:
-            watermarks = cls.get_watermarks(
-                client,
-                args.topic,
-                exact=False,
-            )
-        else:
-            watermarks = cls.get_watermarks(
-                client,
-                args.topic,
-                exact=True,
-            )
-
-        client.close()
-        if args.json:
-            print_json(watermarks)
-        else:
-            cls.print_output(watermarks)
+        pass
 
     @classmethod
     def get_watermarks(cls, client, topic, exact=False):
-        try:
-            if not exact:
-                return get_watermark_for_regex(client, topic)
-            else:
-                return get_watermark_for_topic(client, topic)
-        except (UnknownPartitions, UnknownTopic, FailedPayloadsError) as e:
-            print(
-                "Error: Encountered error with Kafka, please try again later: ",
-                e.message
-            )
-            raise
+        pass
 
     @classmethod
     def print_output(cls, watermark):
-        for key, value in watermark.items():
-            print("Topic Name: {topic}".format(
-                topic=key
-            ))
-            for partition in value.values():
-                print("\tPartition ID: {id}".format(
-                    id=partition[1]
-                ))
-                print("\tHigh Watermark: {highmark}".format(
-                    highmark=partition[2]
-                ))
-                print("\tLow Watermark: {lowmark}\n".format(
-                    lowmark=partition[3]
-                ))
+        pass

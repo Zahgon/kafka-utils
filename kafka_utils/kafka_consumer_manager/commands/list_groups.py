@@ -26,42 +26,17 @@ class ListGroups(OffsetManagerBase):
 
     @classmethod
     def setup_subparser(cls, subparsers: Any) -> None:
-        parser_list_groups = subparsers.add_parser(
-            "list_groups",
-            description="List consumer groups.",
-            add_help=False,
-        )
-        parser_list_groups.set_defaults(command=cls.run)
+        pass
 
     @classmethod
     def get_kafka_groups(cls, cluster_config: ClusterConfig, use_admin_client: bool = False) -> list[int]:
         '''Get the group_id of groups committed into Kafka.'''
-        kafka_group_reader = get_kafka_group_reader(cluster_config, use_admin_client)
-        groups_and_topics = kafka_group_reader.read_groups(list_only=True)
-        return list(groups_and_topics.keys())
+        pass
 
     @classmethod
     def print_groups(cls, groups: Collection[int], cluster_config: ClusterConfig) -> None:
-        print("Consumer Groups:")
-        for groupid in groups:
-            print(f"\t{groupid}")
-        print(
-            "{num_groups} groups found for cluster {cluster_name} "
-            "of type {cluster_type}".format(
-                num_groups=len(groups),
-                cluster_name=cluster_config.name,
-                cluster_type=cluster_config.type,
-            ),
-        )
+        pass
 
     @classmethod
     def run(cls, args: argparse.Namespace, cluster_config: ClusterConfig) -> None:
-        groups = set()
-        kafka_groups = cls.get_kafka_groups(
-            cluster_config,
-            args.use_admin_client,
-        )
-        if kafka_groups:
-            groups.update(kafka_groups)
-
-        cls.print_groups(groups, cluster_config)
+        pass

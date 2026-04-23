@@ -62,95 +62,25 @@ class ClusterManagerCmd:
             args,
     ):
         """Initialize cluster_config, args, and zk then call run_command."""
-        self.cluster_config = cluster_config
-        self.args = args
-        with ZK(self.cluster_config) as self.zk:
-            self.log.debug(
-                'Starting %s for cluster: %s and zookeeper: %s',
-                self.__class__.__name__,
-                self.cluster_config.name,
-                self.cluster_config.zookeeper,
-            )
-            brokers = self.zk.get_brokers()
-            assignment = self.zk.get_cluster_assignment()
-            pm = partition_measurer(
-                self.cluster_config,
-                brokers,
-                assignment,
-                args,
-            )
-            ct = ClusterTopology(
-                assignment,
-                brokers,
-                pm,
-                rg_parser.get_replication_group,
-            )
-            if len(ct.partitions) == 0:
-                self.log.info("The cluster is empty. No actions to perform.")
-                return
-
-            # Exit if there is an on-going reassignment
-            if self.is_reassignment_pending():
-                self.log.error('Previous reassignment pending.')
-                sys.exit(1)
-
-            self.run_command(ct, cluster_balancer(ct, args))
+        pass
 
     def add_subparser(self, subparsers):
-        self.build_subparser(subparsers).set_defaults(command=self.run)
+        pass
 
     def execute_plan(self, plan, allow_rf_change=False, allow_rf_mismatch=False):
         """Save proposed-plan and execute the same if requested."""
-        if self.should_execute():
-            result = self.zk.execute_plan(plan, allow_rf_change=allow_rf_change, allow_rf_mismatch=allow_rf_mismatch)
-            if not result:
-                self.log.error('Plan execution unsuccessful.')
-                sys.exit(1)
-            else:
-                self.log.info(
-                    'Plan sent to zookeeper for reassignment successfully.',
-                )
-        else:
-            self.log.info('Proposed plan won\'t be executed (--apply and confirmation needed).')
+        pass
 
     def should_execute(self):
         """Confirm if proposed-plan should be executed."""
-        return self.args.apply and (self.args.no_confirm or self.confirm_execution())
+        pass
 
     def is_reassignment_pending(self):
         """Return True if there are reassignment tasks pending."""
-        in_progress_plan = self.zk.get_pending_plan()
-        if in_progress_plan:
-            in_progress_partitions = in_progress_plan['partitions']
-            self.log.info(
-                'Previous re-assignment in progress for {count} partitions.'
-                ' Current partitions in re-assignment queue: {partitions}'
-                .format(
-                    count=len(in_progress_partitions),
-                    partitions=in_progress_partitions,
-                )
-            )
-            return True
-        else:
-            return False
+        pass
 
     def process_assignment(self, assignment, allow_rf_change=False, allow_rf_mismatch=False):
-        plan = assignment_to_plan(assignment)
-        if self.args.proposed_plan_file:
-            self.log.info(
-                'Storing proposed-plan in %s',
-                self.args.proposed_plan_file,
-            )
-            self.write_json_plan(plan, self.args.proposed_plan_file)
-        self.log.info(
-            'Proposed plan assignment %s',
-            plan,
-        )
-        self.log.info(
-            'Proposed-plan actions count: %s',
-            len(plan['partitions']),
-        )
-        self.execute_plan(plan, allow_rf_change=allow_rf_change, allow_rf_mismatch=allow_rf_mismatch)
+        pass
 
     def get_reduced_assignment(
         self,
@@ -179,79 +109,7 @@ class ClusterManagerCmd:
         :return:
         :reduced_assignment:    Final reduced assignment
         """
-        new_assignment = cluster_topology.assignment
-        if (not original_assignment or not new_assignment or
-                max_partition_movements < 0 or max_leader_only_changes < 0 or
-                max_movement_size < 0):
-            return {}
-
-        # The replica set stays the same for leaders only changes
-        leaders_changes = [
-            (t_p, new_assignment[t_p])
-            for t_p, replica in original_assignment.items()
-            if replica != new_assignment[t_p] and
-            set(replica) == set(new_assignment[t_p])
-        ]
-
-        # The replica set is different for partitions changes
-        # Here we create a list of tuple ((topic, partion), # replica movements)
-        partition_change_count = [
-            (
-                t_p,
-                len(set(replica) - set(new_assignment[t_p])),
-            )
-            for t_p, replica in original_assignment.items()
-            if set(replica) != set(new_assignment[t_p])
-        ]
-
-        self.log.info(
-            "Total number of actions before reduction: %s.",
-            len(partition_change_count) + len(leaders_changes),
-        )
-        # Extract reduced plan maximizing uniqueness of topics and ensuring we do not
-        # go over the max_movement_size
-        reduced_actions = self._extract_actions_unique_topics(
-            partition_change_count,
-            max_partition_movements,
-            cluster_topology,
-            max_movement_size,
-        )
-
-        # Ensure progress is made if force_progress=True
-        if len(reduced_actions) == 0 and force_progress:
-            smallest_size = min([cluster_topology.partitions[t_p[0]].size for t_p in partition_change_count])
-            self.log.warning(
-                '--max-movement-size={max_movement_size} is too small, using smallest size'
-                ' in set of partitions to move, {smallest_size} instead to force progress'.format(
-                    max_movement_size=humanfriendly.format_size(max_movement_size),
-                    smallest_size=humanfriendly.format_size(smallest_size),
-                )
-            )
-            max_movement_size = smallest_size
-            reduced_actions = self._extract_actions_unique_topics(
-                partition_change_count,
-                max_partition_movements,
-                cluster_topology,
-                max_movement_size,
-            )
-
-        reduced_partition_changes = [
-            (t_p, new_assignment[t_p]) for t_p in reduced_actions
-        ]
-        self.log.info(
-            "Number of partition changes: %s."
-            " Number of leader-only changes: %s",
-            len(reduced_partition_changes),
-            min(max_leader_only_changes, len(leaders_changes)),
-        )
-        # Merge leaders and partition changes and generate the assignment
-        reduced_assignment = {
-            t_p: replicas
-            for t_p, replicas in (
-                reduced_partition_changes + leaders_changes[:max_leader_only_changes]
-            )
-        }
-        return reduced_assignment
+        pass
 
     def _extract_actions_unique_topics(self, movement_counts, max_movements, cluster_topology, max_movement_size):
         """Extract actions limiting to given max value such that
@@ -268,63 +126,16 @@ class ClusterManagerCmd:
            :param max_movement_size: maximum size of data to move at a time in extracted actions
            :return: list of tuple (topic, partitions) to include in the reduced plan
         """
-        # Group actions by topic
-        topic_actions = defaultdict(list)
-        for t_p, replica_change_cnt in movement_counts:
-            topic_actions[t_p[0]].append((t_p, replica_change_cnt))
-
-        # Create reduced assignment minimizing duplication of topics
-        extracted_actions = []
-        curr_movements = 0
-        curr_size = 0
-        action_available = True
-        while curr_movements < max_movements and curr_size <= max_movement_size and action_available:
-            action_available = False
-            for topic, actions in topic_actions.items():
-                # Iterate through a copy of actions so we can remove elements in the original list
-                for action in actions[:]:
-                    action_size = cluster_topology.partitions[action[0]].size
-                    if curr_movements + action[1] > max_movements or curr_size + action_size > max_movement_size:
-                        # Remove this action from pool of actions since we can't use it
-                        actions.remove(action)
-                    else:
-                        # Append (topic, partition) to the list of movements
-                        action_available = True
-                        extracted_actions.append(action[0])
-                        curr_movements += action[1]
-                        curr_size += action_size
-                        # Remove this action from pool of actions since we have used it
-                        actions.remove(action)
-                        break
-        return extracted_actions
+        pass
 
     def confirm_execution(self):
         """Confirm from your if proposed-plan be executed."""
-        permit = ''
-        while permit.lower() not in ('yes', 'no'):
-            permit = input('Execute Proposed Plan? [yes/no] ')
-        if permit.lower() == 'yes':
-            return True
-        else:
-            return False
+        pass
 
     def write_json_plan(self, proposed_layout, proposed_plan_file):
         """Dump proposed json plan to given output file for future usage."""
-        with open(proposed_plan_file, 'w') as output:
-            json.dump(proposed_layout, output)
+        pass
 
     # For use in commands that accept topic filters, e.g. replace-broker and preferred-replica-election
     def get_topic_filter(self):
-        if self.args.topic_partition_filter is None:
-            self.log.error('Need to specify topic partition filter file')
-            sys.exit(1)
-        filter_set = set()
-        with open(self.args.topic_partition_filter) as f:
-            for line in f:
-                tokens = line.split(':')
-                if len(tokens) != 2:
-                    self.log.error("Invalid topic partition filter line: %s", line)
-                    sys.exit(1)
-                t_p = (tokens[0].strip(), int(tokens[1].strip()))
-                filter_set.add(t_p)
-        return filter_set
+        pass

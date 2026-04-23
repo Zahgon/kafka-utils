@@ -24,43 +24,9 @@ class ListTopics(OffsetManagerBase):
 
     @classmethod
     def setup_subparser(cls, subparsers: Any) -> None:
-        parser_list_topics = subparsers.add_parser(
-            "list_topics",
-            description="List topics by consumer group.",
-            add_help=False
-        )
-        parser_list_topics.add_argument(
-            "-h", "--help", action="help",
-            help="Show this help message and exit."
-        )
-        parser_list_topics.add_argument(
-            'groupid',
-            help="Consumer Group ID whose topics shall be fetched."
-        )
-        parser_list_topics.set_defaults(command=cls.run)
+        pass
 
     @classmethod
     def run(cls, args: argparse.Namespace, cluster_config: ClusterConfig) -> None:
         # Setup the Kafka client
-        client = KafkaToolClient(cluster_config.broker_list)
-        client.load_metadata_for_topics()
-
-        topics_dict = cls.preprocess_args(
-            groupid=args.groupid,
-            topic=None,
-            partitions=None,
-            cluster_config=cluster_config,
-            client=client,
-            fail_on_error=False,
-            use_admin_client=args.use_admin_client,
-        )
-        if not topics_dict:
-            print("Consumer Group ID: {group} does not exist.".format(
-                group=args.groupid,
-            ))
-            sys.exit(1)
-
-        print(f"Consumer Group ID: {args.groupid}")
-        for topic, partitions in topics_dict.items():
-            print(f"\tTopic: {topic}")
-            print(f"\t\tPartitions: {partitions}")
+        pass

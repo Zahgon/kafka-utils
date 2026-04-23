@@ -51,37 +51,37 @@ class Partition:
     @property
     def name(self) -> tuple[str, int]:
         "Name of partition, consisting of (topic_id, partition_id) tuple."""
-        return self._name
+        pass
 
     @property
     def partition_id(self) -> int:
         """Partition id component of the partition-tuple."""
-        return int(self._name[1])
+        pass
 
     @property
     def topic(self) -> Topic:
-        return self._topic
+        pass
 
     @property
     def replicas(self) -> list[Broker]:
         """List of brokers in partition."""
-        return self._replicas
+        pass
 
     @property
     def leader(self) -> Broker:
         """Leader broker for the partition."""
-        return self._replicas[0]
+        pass
 
     @property
     def replication_factor(self) -> int:
-        return len(self._replicas)
+        pass
 
     @property
     def followers(self) -> list[Broker]:
         """Return list of brokers not as preferred leader
         for a particular partition.
         """
-        return self._replicas[1:]
+        pass
 
     @property
     def weight(self) -> float:
@@ -90,7 +90,7 @@ class Partition:
         measure of how much load this partition will place on any broker that
         it is assigned to.
         """
-        return self._weight
+        pass
 
     @property
     def size(self) -> float:
@@ -98,7 +98,7 @@ class Partition:
         a measure of how expensive it is to move this partition from one broker
         to another.
         """
-        return self._size
+        pass
 
     def add_replica(self, broker: Broker) -> None:
         """Add broker to existing set of replicas."""
@@ -111,24 +111,11 @@ class Partition:
         Note: Leaders for all the replicas of current
         partition needs to be changed.
         """
-        # Replica set cannot be changed
-        assert new_leader in self._replicas
-        curr_leader = self.leader
-        idx = self._replicas.index(new_leader)
-        self._replicas[0], self._replicas[idx] = \
-            self._replicas[idx], self._replicas[0]
-        return curr_leader
+        pass
 
     def replace(self, source: Broker, dest: Broker) -> None:
         """Replace source broker with destination broker in replica set if found."""
-        if dest is None:
-            # Remove source if it's there
-            self.replicas.remove(source)
-            return
-        for i, broker in enumerate(self.replicas):
-            if broker == source:
-                self.replicas[i] = dest
-                return
+        pass
 
     def count_siblings(self, partitions: list[Partition]) -> int:
         """Count siblings of partition in given partition-list.
@@ -136,11 +123,7 @@ class Partition:
         :key-term:
         sibling:    partitions with same topic
         """
-        count = sum(
-            int(self.topic == partition.topic)
-            for partition in partitions
-        )
-        return count
+        pass
 
     def __str__(self) -> str:
         return f"{self._name}"

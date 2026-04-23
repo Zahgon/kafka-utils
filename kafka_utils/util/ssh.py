@@ -52,8 +52,7 @@ class Connection:
 
         :raises SSHException: if the server fails to execute the command
         """
-        new_command = f"sudo {command}"
-        return self.exec_command(new_command, bufsize)
+        pass
 
     def exec_command(self, command: str, bufsize: int = -1, check_status: bool = True) -> tuple[ChannelFile, ChannelFile, ChannelFile]:
         """Execute a command on the SSH server while preserving underling
@@ -72,22 +71,7 @@ class Connection:
 
         :raises SSHException: if the server fails to execute the command
         """
-        assert self.transport is not None
-        channel = self.transport.open_session()
-
-        if self.forward_agent:
-            AgentRequestHandler(channel)
-        if self.sudoable:
-            channel.get_pty()
-
-        channel.exec_command(command)
-        if check_status and channel.recv_exit_status() != 0:
-            raise RuntimeError(f"Command execution error: {command}")
-
-        stdin = channel.makefile('wb', bufsize)
-        stdout = channel.makefile('rb', bufsize)
-        stderr = channel.makefile_stderr('rb', bufsize)
-        return (stdin, stdout, stderr)
+        pass
 
 
 @contextmanager

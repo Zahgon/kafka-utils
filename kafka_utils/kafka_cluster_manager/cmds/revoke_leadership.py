@@ -30,55 +30,7 @@ class RevokeLeadershipCmd(ClusterManagerCmd):
         self.log = logging.getLogger(self.__class__.__name__)
 
     def build_subparser(self, subparsers):
-        subparser = subparsers.add_parser(
-            'revoke-leadership',
-            description='Re-assign leadership for all partitions on given brokers to other brokers',
-            help='This command is used to move leadership for all partitions '
-            'on given brokers to other brokers in balanced order. The generated plan include'
-            ' only leadership changes.'
-        )
-        subparser.add_argument(
-            'broker_ids',
-            nargs='+',
-            type=int,
-            help='Broker ids of the brokers to revoke leadership for.',
-        )
-        subparser.add_argument(
-            '--max-leader-changes',
-            type=positive_int,
-            default=DEFAULT_MAX_LEADER_CHANGES,
-            help='Maximum number of actions with leader-only changes.'
-                 ' DEFAULT: %(default)s',
-        )
-        return subparser
+        pass
 
     def run_command(self, cluster_topology, cluster_balancer):
-        base_assignment = cluster_topology.assignment
-
-        cluster_balancer.revoke_leadership(self.args.broker_ids)
-
-        if not validate_plan(
-            assignment_to_plan(cluster_topology.assignment),
-            assignment_to_plan(base_assignment),
-        ):
-            self.log.error('Invalid assignment %s.', cluster_topology.assignment)
-            print(
-                f'Invalid assignment: {cluster_topology.assignment}',
-                file=sys.stderr,
-            )
-            sys.exit(1)
-
-        # Reduce the proposed assignment based on max_leader_changes
-        reduced_assignment = self.get_reduced_assignment(
-            base_assignment,
-            cluster_topology,
-            0,  # Number of partition movements
-            self.args.max_leader_changes,
-        )
-        if reduced_assignment:
-            self.process_assignment(reduced_assignment)
-        else:
-            msg = "Cluster already balanced. No more partitions as leaders in " \
-                "revoked-leadership brokers."
-            self.log.info(msg)
-            print(msg)
+        pass

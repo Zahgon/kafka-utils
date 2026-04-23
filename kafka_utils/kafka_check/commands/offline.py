@@ -30,25 +30,11 @@ from kafka_utils.util.metadata import LEADER_NOT_AVAILABLE_ERROR
 class OfflineCmd(KafkaCheckCmd):
 
     def build_subparser(self, subparsers: Any) -> Any:
-        subparser = subparsers.add_parser(
-            'offline',
-            description='Check offline partitions on the specified broker',
-            help='This subcommand will fail if there are any offline partitions '
-            'in the cluster.'
-        )
-
-        return subparser
+        pass
 
     def run_command(self) -> tuple[int, dict[str, Any]]:
         """Checks the number of offline partitions"""
-        offline = cast(Set[Tuple[str, int]], get_topic_partition_with_error(
-            self.cluster_config,
-            LEADER_NOT_AVAILABLE_ERROR,
-        ))
-
-        errcode = status_code.OK if not offline else status_code.CRITICAL
-        out = _prepare_output(offline, self.args.verbose, self.args.head)
-        return errcode, out
+        pass
 
 
 def _prepare_output(partitions: Collection[tuple[str, int]], verbose: bool, head_limit: int) -> dict[str, Any]:

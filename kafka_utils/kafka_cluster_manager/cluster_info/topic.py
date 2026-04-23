@@ -42,22 +42,19 @@ class Topic:
 
     @property
     def id(self) -> str:
-        return self._id
+        pass
 
     @property
     def replication_factor(self) -> int:
-        return self._replication_factor
+        pass
 
     @property
     def partitions(self) -> set[Partition]:
-        return self._partitions
+        pass
 
     @property
     def weight(self) -> float:
-        return sum(
-            partition.weight * partition.replication_factor
-            for partition in self._partitions
-        )
+        pass
 
     def add_partition(self, partition: Partition) -> None:
         self._partitions.add(partition)

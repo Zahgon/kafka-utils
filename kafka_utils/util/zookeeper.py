@@ -107,49 +107,21 @@ class ZK:
 
     def set(self, path: str, value: bytes) -> ZnodeStat:
         """Sets and returns new data for the specified node."""
-        _log.debug(
-            f"ZK: Setting {path} to {value!r}"
-        )
-        return self.zk.set(path, value)
+        pass
 
     def get_json(self, path: str, watch: Callable[[WatchedEvent], None] | None = None) -> Any:
         """Reads the data of the specified node and converts it to json."""
-        data, _ = self.get(path, watch)
-        return load_json(data) if data else None
+        pass
 
     def get_broker_metadata(self, broker_id: str) -> dict[str, Any]:
-        try:
-            broker_json = load_json(self.get(
-                f"/brokers/ids/{broker_id}"
-            )[0])
-            if (broker_json['host'] is None):
-                pattern = '(?:[SSL|INTERNAL|PLAINTEXTSASL].*://)?(?P<host>[^:/ ]+).?(?P<port>[0-9]*).*'
-                result = re.search(pattern, broker_json['endpoints'][0])
-                assert result is not None
-                broker_json['host'] = result.group('host')
-        except NoNodeError:
-            _log.error(
-                f"broker '{broker_id}' not found.",
-            )
-            raise
-        return broker_json
+        pass
 
     def get_brokers(self, names_only: bool = False) -> dict[int, dict[str, Any] | None]:
         """Get information on all the available brokers.
 
         :rtype : dict of brokers
         """
-        try:
-            broker_ids = self.get_children("/brokers/ids")
-        except NoNodeError:
-            _log.info(
-                "cluster is empty."
-            )
-            return {}
-        # Return broker-ids only
-        if names_only:
-            return {int(b_id): None for b_id in broker_ids}
-        return {int(b_id): self.get_broker_metadata(b_id) for b_id in broker_ids}
+        pass
 
     def get_topic_config(self, topic: str) -> dict[str, Any]:
         """Get configuration information for specified topic.
@@ -173,18 +145,14 @@ class ZK:
             Defaults to (0, 10, x). Kafka version 9 and kafka 10
             support this feature.
         """
-        self._set_entity_config("topics", topic, value, kafka_version)
+        pass
 
     def get_broker_config(self, broker_id: str) -> dict[str, Any]:
         """Get configuration information for specified broker.
 
         :rtype : dict of configuration
         """
-        return self._get_entity_config(
-            "brokers",
-            broker_id,
-            lambda broker_id: broker_id in self.get_brokers(names_only=True)
-        )
+        pass
 
     def set_broker_config(self, broker_id: str, value: str, kafka_version: tuple[int, int] = (0, 10, )) -> ZnodeStat:
         """Set configuration information for specified broker.
@@ -196,7 +164,7 @@ class ZK:
         :kafka_version :tuple kafka version the brokers are running on.
             Defaults to (0, 10, x). Versions above Kafka 0.9 support this feature.
         """
-        return self._set_entity_config("brokers", broker_id, value, kafka_version)
+        pass
 
     def _get_entity_config(self, entity_type: str, entity_name: str, entity_exists: Callable[[str], bool]) -> dict[str, Any]:
         """Get configuration information for specified broker.
@@ -240,50 +208,7 @@ class ZK:
         :kafka_version :tuple kafka version the brokers are running on.
             Defaults to (0, 10, x). Versions above Kafka 0.9 support this feature.
         """
-        assert entity_type in ("brokers", "topics"), "Supported entities are brokers and topics"
-
-        config_data = dump_json(value)
-
-        try:
-            # Change value
-            return_value = self.set(
-                f"/config/{entity_type}/{entity_name}",
-                config_data,
-            )
-
-            # Create change
-            assert kafka_version >= (0, 9, ), "Feature supported with kafka 0.9 and above"
-
-            if kafka_version < (0, 10, ):
-                # https://github.com/apache/kafka/blob/0.9.0.1/
-                #     core/src/main/scala/kafka/admin/AdminUtils.scala#L334
-                change_node = dump_json({
-                    "version": 1,
-                    "entity_type": entity_type,
-                    "entity_name": entity_name,
-                })
-            else:  # kafka 0.10+
-                # https://github.com/apache/kafka/blob/0.10.2.1/
-                #     core/src/main/scala/kafka/admin/AdminUtils.scala#L574
-                change_node = dump_json({
-                    "version": 2,
-                    "entity_path": "{entity_type}/{entity_name}".format(
-                        entity_type=entity_type,
-                        entity_name=entity_name
-                    )
-                })
-
-            self.create(
-                '/config/changes/config_change_',
-                change_node,
-                sequence=True
-            )
-        except NoNodeError as e:
-            _log.error(
-                f"{entity_type}: {entity_name} not found."
-            )
-            raise e
-        return return_value
+        pass
 
     def get_topics(
         self,
@@ -395,19 +320,7 @@ class ZK:
 
         :rtype: dict of consumer-group offset details
         """
-        if consumer_group_id is None:
-            group_ids = self.get_children("/consumers")
-        else:
-            group_ids = [consumer_group_id]
-
-        # Return consumer-group-ids only
-        if names_only:
-            return {g_id: None for g_id in group_ids}
-
-        consumer_offsets: dict[str, dict[str, dict[str, Any]] | None] = {}
-        for g_id in group_ids:
-            consumer_offsets[g_id] = self.get_group_offsets(g_id)
-        return consumer_offsets
+        pass
 
     def get_group_offsets(self, group: str, topic: str | None = None) -> dict[str, dict[str, Any]]:
         """Fetch group offsets for given topic and partition otherwise all topics
@@ -423,57 +336,7 @@ class ZK:
             }
         }
         """
-        group_offsets: dict[str, dict[str, Any]] = {}
-        try:
-            all_topics = self.get_my_subscribed_topics(group)
-        except NoNodeError:
-            # No offset information of given consumer-group
-            _log.warning(
-                "No topics subscribed to consumer-group {group}.".format(
-                    group=group,
-                ),
-            )
-            return group_offsets
-        if topic:
-            if topic in all_topics:
-                topics = [topic]
-            else:
-                _log.error(
-                    "Topic {topic} not found in topic list {topics} for consumer"
-                    "-group {consumer_group}.".format(
-                        topic=topic,
-                        topics=', '.join(topic for topic in all_topics),
-                        consumer_group=group,
-                    ),
-                )
-                return group_offsets
-        else:
-            topics = all_topics
-        for topic in topics:
-            group_offsets[topic] = {}
-            try:
-                partitions = self.get_my_subscribed_partitions(group, topic)
-            except NoNodeError:
-                _log.warning(
-                    "No partition offsets found for topic {topic}. "
-                    "Continuing to next one...".format(topic=topic),
-                )
-                continue
-            # Fetch offsets for each partition
-            for partition in partitions:
-                path = "/consumers/{group_id}/offsets/{topic}/{partition}".format(
-                    group_id=group,
-                    topic=topic,
-                    partition=partition,
-                )
-                try:
-                    # Get current offset
-                    offset_json, _ = self.get(path)
-                    group_offsets[topic][partition] = load_json(offset_json)
-                except NoNodeError:
-                    _log.error(f"Path {path} not found")
-                    raise
-        return group_offsets
+        pass
 
     def _fetch_partition_state(self, topic_id: str, partition_id: str) -> Any:
         """Fetch partition-state for given topic-partition."""
@@ -504,8 +367,7 @@ class ZK:
         :returns list of kafka topics
         :rtype: list
         """
-        path = f"/consumers/{groupid}/offsets"
-        return self.get_children(path)
+        pass
 
     def get_my_subscribed_partitions(self, groupid: str, topic: str) -> list[str]:
         """Get the list of partitions of a topic
@@ -516,22 +378,11 @@ class ZK:
         :returns list of partitions
         :rtype: list
         """
-        path = "/consumers/{group_id}/offsets/{topic}".format(
-            group_id=groupid,
-            topic=topic,
-        )
-        return self.get_children(path)
+        pass
 
     def get_cluster_assignment(self, topic_names: list[str] | None = None) -> dict[tuple[str, int], list[int]]:
         """Fetch the cluster layout in form of assignment from zookeeper"""
-        plan = self.get_cluster_plan(topic_names)
-        assignment = {}
-        for elem in plan['partitions']:
-            assignment[
-                (elem['topic'], elem['partition'])
-            ] = elem['replicas']
-
-        return assignment
+        pass
 
     def create(
         self,
@@ -554,8 +405,7 @@ class ZK:
         :param: makepath: Whether the path should be created if it doesn't
           exist.
         """
-        _log.debug("ZK: Creating node " + path)
-        return self.zk.create(path, value, acl, ephemeral, sequence, makepath)
+        pass
 
     def delete(self, path: str, recursive: bool = False) -> bool:
         """Deletes a Zookeeper node.
@@ -574,87 +424,16 @@ class ZK:
         self.delete(path, True)
 
     def delete_group(self, groupid: str) -> None:
-        path = "/consumers/{groupid}".format(
-            groupid=groupid,
-        )
-        self.delete(path, True)
+        pass
 
     def execute_plan(self, plan: ClusterPlanDict, allow_rf_change: bool = False, allow_rf_mismatch: bool = False) -> bool:
         """Submit reassignment plan for execution."""
-        reassignment_path = '{admin}/{reassignment_node}'\
-            .format(admin=ADMIN_PATH, reassignment_node=REASSIGNMENT_NODE)
-        plan_json = dump_json(plan)
-        topic_names_from_proposed_plan = set()
-        for partition in plan['partitions']:
-            topic_names_from_proposed_plan.add(partition['topic'])
-        base_plan = self.get_cluster_plan(topic_names=list(topic_names_from_proposed_plan))
-        if not validate_plan(plan, base_plan, allow_rf_change=allow_rf_change, allow_rf_mismatch=allow_rf_mismatch):
-            _log.error(f'Given plan is invalid. Aborting new reassignment plan ... {plan}')
-            return False
-        # Send proposed-plan to zookeeper
-        try:
-            _log.info('Sending plan to Zookeeper...')
-            self.create(reassignment_path, plan_json, makepath=True)
-            _log.info(
-                'Re-assign partitions node in Zookeeper updated successfully '
-                'with {plan}'.format(plan=plan),
-            )
-            return True
-        except NodeExistsError:
-            _log.warning('Previous plan in progress. Exiting..')
-            _log.warning(f'Aborting new reassignment plan... {plan}')
-            in_progress_plan = load_json(self.get(reassignment_path)[0])
-            in_progress_partitions = [
-                '{topic}-{p_id}'.format(
-                    topic=p_data['topic'],
-                    p_id=str(p_data['partition']),
-                )
-                for p_data in in_progress_plan['partitions']
-            ]
-            _log.warning(
-                '{count} partition(s) reassignment currently in progress:-'
-                .format(count=len(in_progress_partitions)),
-            )
-            _log.warning(
-                '{partitions}. In Progress reassignment plan...'.format(
-                    partitions=', '.join(in_progress_partitions),
-                ),
-            )
-            return False
-        except Exception as e:
-            _log.error(
-                'Could not re-assign partitions {plan}. Error: {e}'
-                .format(plan=plan, e=e),
-            )
-            return False
+        pass
 
     def get_cluster_plan(self, topic_names: list[str] | None = None) -> ClusterPlanDict:
         """Fetch cluster plan from zookeeper."""
-
-        _log.info('Fetching current cluster-topology from Zookeeper...')
-        cluster_layout = self.get_multiple_topics(topic_names, fetch_partition_state=False)
-        assert isinstance(cluster_layout, dict)
-        # Re-format cluster-layout
-        partitions: list[ClusterPlanPartitionDict] = [
-            {
-                'topic': topic_id,
-                'partition': int(p_id),
-                'replicas': partitions_data['replicas']
-            }
-            for topic_id, topic_info in cluster_layout.items()
-            for p_id, partitions_data in topic_info['partitions'].items()
-        ]
-        return {
-            'version': 1,
-            'partitions': partitions
-        }
+        pass
 
     def get_pending_plan(self) -> Any:
         """Read the currently running plan on reassign_partitions node."""
-        reassignment_path = '{admin}/{reassignment_node}'\
-            .format(admin=ADMIN_PATH, reassignment_node=REASSIGNMENT_NODE)
-        try:
-            result = self.get(reassignment_path)
-            return load_json(result[0])
-        except NoNodeError:
-            return {}
+        pass

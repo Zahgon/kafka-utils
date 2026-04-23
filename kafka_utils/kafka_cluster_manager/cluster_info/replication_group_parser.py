@@ -46,4 +46,4 @@ class DefaultReplicationGroupParser(ReplicationGroupParser):
 
         TODO: Support kafka 0.10 and rack tag.
         """
-        return None
+        pass

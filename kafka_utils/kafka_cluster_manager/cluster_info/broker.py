@@ -43,76 +43,72 @@ class Broker:
 
     @property
     def metadata(self) -> dict[str, Any] | None:
-        return self._metadata
+        pass
 
     def mark_decommissioned(self) -> None:
         """Mark a broker as decommissioned. Decommissioned brokers can still
         have partitions assigned.
         """
-        self._decommissioned = True
+        pass
 
     def mark_revoked_leadership(self) -> None:
         """Mark a broker as to be revoked from leadership."""
-        self._revoked_leadership = True
+        pass
 
     def mark_inactive(self) -> None:
         """Mark a broker as inactive. Inactive brokers may not have metadata."""
-        self._inactive = True
+        pass
 
     @property
     def inactive(self) -> bool:
-        return self._inactive
+        pass
 
     @property
     def replication_group(self) -> ReplicationGroup | None:
-        return self._replication_group
+        pass
 
     @replication_group.setter
     def replication_group(self, group: ReplicationGroup) -> None:
-        self._replication_group = group
+        pass
 
     @property
     def decommissioned(self) -> bool:
-        return self._decommissioned
+        pass
 
     @property
     def revoked_leadership(self) -> bool:
-        return self._revoked_leadership
+        pass
 
     @property
     def partitions(self) -> set[Partition]:
-        return self._partitions
+        pass
 
     @property
     def id(self) -> int:
-        return self._id
+        pass
 
     @property
     def topics(self) -> set[Topic]:
         """Return the set of topics current in broker."""
-        return {partition.topic for partition in self._partitions}
+        pass
 
     @property
     def weight(self) -> float:
         """Return the total weight of all partitions on this broker."""
-        return sum(partition.weight for partition in self.partitions)
+        pass
 
     @property
     def size(self) -> float:
         """Return the total size of all partitions on this broker."""
-        return sum(partition.size for partition in self.partitions)
+        pass
 
     @property
     def leader_weight(self) -> float:
-        return sum(
-            partition.weight
-            for partition in self.partitions
-            if partition.leader == self
-        )
+        pass
 
     def empty(self) -> bool:
         """Return true if the broker has no replicas assigned"""
-        return len(self.partitions) == 0
+        pass
 
     def remove_partition(self, partition: Partition) -> None:
         """Remove partition from partition list."""
@@ -141,8 +137,7 @@ class Broker:
 
     def move_partition(self, partition: Partition, broker_destination: Broker) -> None:
         """Move partition to destination broker and adjust replicas."""
-        self.remove_partition(partition)
-        broker_destination.add_partition(partition)
+        pass
 
     def count_partitions(self, topic: Topic) -> int:
         """Return count of partitions for given topic."""
@@ -164,19 +159,7 @@ class Broker:
             than source self.
         :returns: A partition or None if no eligible partitions are available
         """
-        # Only partitions not having replica in broker are valid
-        # Get best fit partition, based on avoiding partition from same topic
-        # and partition with least siblings in destination-broker.
-        eligible_partitions = self.partitions - broker.partitions
-        if eligible_partitions:
-            pref_partition = min(
-                eligible_partitions,
-                key=lambda source_partition:
-                    sibling_distance[source_partition.topic],
-            )
-            return pref_partition
-        else:
-            return None
+        pass
 
     def request_leadership(self, opt_count: int, skip_brokers: list[Broker], skip_partitions: list[Partition]) -> None:
         """Under-balanced broker requests leadership from current leader, on the
@@ -197,55 +180,7 @@ class Broker:
         Step-3: If current-broker becomes leader-balanced it will return
                 otherwise it moves ahead with next partition.
         """
-        # Possible partitions which can grant leadership to broker
-        owned_partitions = list(filter(
-            lambda p: self is not p.leader and len(p.replicas) > 1,
-            self.partitions,
-        ))
-        for partition in owned_partitions:
-            # Partition not available to grant leadership when:
-            # 1. Broker is already under leadership change or
-            # 2. Partition has already granted leadership before
-            if partition.leader in skip_brokers or partition in skip_partitions:
-                continue
-            # Current broker is granted leadership temporarily
-            prev_leader = partition.swap_leader(self)
-            # Partition shouldn't be used again
-            skip_partitions.append(partition)
-            # Continue if prev-leader remains balanced
-            # If leadership of prev_leader is to be revoked, it is considered balanced
-            if prev_leader.count_preferred_replica() >= opt_count or \
-                    prev_leader.revoked_leadership:
-                # If current broker is leader-balanced return else
-                # request next-partition
-                if self.count_preferred_replica() >= opt_count:
-                    return
-                else:
-                    continue
-            else:  # prev-leader (broker) became unbalanced
-                # Append skip-brokers list so that it is not unbalanced further
-                skip_brokers.append(prev_leader)
-                # Try recursively arrange leadership for prev-leader
-                prev_leader.request_leadership(opt_count, skip_brokers, skip_partitions)
-                # If prev-leader couldn't be leader-balanced
-                # revert its previous grant to current-broker
-                if prev_leader.count_preferred_replica() < opt_count:
-                    # Partition can be used again for rebalancing
-                    skip_partitions.remove(partition)
-                    partition.swap_leader(prev_leader)
-                    # Try requesting leadership from next partition
-                    continue
-                else:
-                    # If prev-leader successfully balanced
-                    skip_partitions.append(partition)
-                    # Removing from skip-broker list, since it can now again be
-                    # used for granting leadership for some other partition
-                    skip_brokers.remove(prev_leader)
-                    if self.count_preferred_replica() >= opt_count:
-                        # Return if current-broker is leader-balanced
-                        return
-                    else:
-                        continue
+        pass
 
     def donate_leadership(self, opt_count: int, skip_brokers: list[Broker], used_edges: list[tuple[Partition, Broker, Broker]]) -> None:
         """Over-loaded brokers tries to donate their leadership to one of their
@@ -266,57 +201,7 @@ class Broker:
         * If it is unsuccessful, it tries for next-follower or next-partition whatever
             or returns if none available.
         """
-        owned_partitions = list(filter(
-            lambda p: self is p.leader and len(p.replicas) > 1,
-            self.partitions,
-        ))
-        for partition in owned_partitions:
-            # Skip using same partition with broker if already used before
-            potential_new_leaders = list(filter(
-                lambda f: f not in skip_brokers,
-                partition.followers,
-            ))
-            for follower in potential_new_leaders:
-                # Don't swap the broker-pair if already swapped before
-                # in same partition
-                if (partition, self, follower) in used_edges:
-                    continue
-                partition.swap_leader(follower)
-                used_edges.append((partition, follower, self))
-                # new-leader didn't unbalance
-                if follower.count_preferred_replica() <= opt_count + 1:
-                    # over-broker balanced
-                    # If over-broker is the one which needs to be revoked from leadership
-                    # it's considered balanced only if its preferred replica count is 0
-                    if (self.count_preferred_replica() <= opt_count + 1 and not self.revoked_leadership) or \
-                            (self.count_preferred_replica() == 0 and self.revoked_leadership):
-                        return
-                    else:
-                        # Try next-partition, not another follower
-                        break
-                else:  # new-leader (broker) became over-balanced
-                    skip_brokers.append(follower)
-                    follower.donate_leadership(opt_count, skip_brokers, used_edges)
-                    # new-leader couldn't be balanced, revert
-                    if follower.count_preferred_replica() > opt_count + 1:
-                        used_edges.append((partition, follower, self))
-                        partition.swap_leader(self)
-                        # Try next leader or partition
-                        continue
-                    else:
-                        # New-leader was successfully balanced
-                        used_edges.append((partition, follower, self))
-                        # New-leader can be reused
-                        skip_brokers.remove(follower)
-                        # If broker is the one which needs to be revoked from leadership
-                        # it's considered balanced only if its preferred replica count is 0
-                        if (self.count_preferred_replica() <= opt_count + 1 and not self.revoked_leadership) or \
-                                (self.count_preferred_replica() == 0 and self.revoked_leadership):
-                            # Now broker is balanced
-                            return
-                        else:
-                            # Try next-partition, not another follower
-                            break
+        pass
 
     def __str__(self) -> str:
         return f"{self._id}"

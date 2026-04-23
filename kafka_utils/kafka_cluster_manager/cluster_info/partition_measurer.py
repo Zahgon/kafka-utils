@@ -81,7 +81,7 @@ class UniformPartitionMeasurer(PartitionMeasurer):
     """
 
     def get_weight(self, partition_name: tuple[str, int]) -> float:
-        return 1.0
+        pass
 
     def get_size(self, partition_name: tuple[str, int]) -> float:
-        return 1.0
+        pass

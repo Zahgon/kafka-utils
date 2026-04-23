@@ -51,53 +51,22 @@ class KafkaCheckCmd:
         raise NotImplementedError("Implement in subclass")
 
     def run(self, cluster_config: ClusterConfig, args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
-        self.cluster_config = cluster_config
-        self.args = args
-        with ZK(self.cluster_config) as self.zk:
-            broker_ids = get_broker_ids(self.zk)
-
-            if args.controller_only and not is_controller(self.zk, args.broker_id):
-                terminate(
-                    status_code.OK,
-                    cast(Dict[str, Any], prepare_terminate_message(
-                        'Broker {} is not the controller, nothing to check'
-                        .format(args.broker_id),
-                    )),
-                    args.json,
-                )
-            if args.first_broker_only and not broker_ids:
-                terminate(
-                    status_code.OK,
-                    cast(Dict[str, Any], prepare_terminate_message(
-                        'No brokers detected, nothing to check'
-                    )),
-                    args.json,
-                )
-            if args.first_broker_only and not is_first_broker(broker_ids, args.broker_id):
-                terminate(
-                    status_code.OK,
-                    cast(Dict[str, Any], prepare_terminate_message(
-                        'Broker {} has not the lowest id, nothing to check'
-                        .format(args.broker_id),
-                    )),
-                    args.json,
-                )
-            return self.run_command()
+        pass
 
     def add_subparser(self, subparsers: Any) -> None:
-        self.build_subparser(subparsers).set_defaults(command=self.run)
+        pass
 
 
 def is_controller(zk: ZK, broker_id: int) -> bool:
     """Returns true if the specified broker_id is the controller of the cluster,
     false otherwise.
     """
-    return broker_id == zk.get_json('/controller').get('brokerid')
+    pass
 
 
 def get_broker_ids(zk) -> list[int]:
     """Returns a list of integers for broker ids"""
-    return list(zk.get_brokers())
+    pass
 
 
 def is_first_broker(broker_ids: list[int], broker_id: int) -> bool:

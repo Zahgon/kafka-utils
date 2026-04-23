@@ -23,39 +23,8 @@ logging.getLogger().addHandler(logging.NullHandler())
 
 def parse_args():
     """Parse the arguments."""
-    parser = argparse.ArgumentParser(
-        description='Show available clusters.'
-    )
-    parser.add_argument(
-        '-v',
-        '--version',
-        action='version',
-        version=f"%(prog)s {__version__}",
-    )
-    parser.add_argument(
-        '--discovery-base-path',
-        dest='discovery_base_path',
-        type=str,
-        help='Path of the directory containing the <cluster_type>.yaml config.'
-        ' Default try: '
-        '$KAFKA_DISCOVERY_DIR, $HOME/.kafka_discovery, /etc/kafka_discovery',
-    )
-
-    return parser.parse_args()
+    pass
 
 
 def run():
-    args = parse_args()
-
-    for config in iter_configurations(args.discovery_base_path):
-        print(f"cluster-type {config.cluster_type}:")
-        for cluster in config.get_all_clusters():
-            print(
-                "\tcluster-name: {name}\n"
-                "\tbroker-list: {b_list}\n"
-                "\tzookeeper: {zk}".format(
-                    name=cluster.name,
-                    b_list=", ".join(cluster.broker_list),
-                    zk=cluster.zookeeper,
-                )
-            )
+    pass

@@ -29,36 +29,12 @@ from kafka_utils.util.zookeeper import ZK
 class ReplicationFactorCmd(KafkaCheckCmd):
 
     def build_subparser(self, subparsers: Any) -> Any:
-        subparser = subparsers.add_parser(
-            'replication_factor',
-            description='Check replication factor settings for each topic in the cluster.',
-            help='This command will check replication factor each topic in the cluster '
-                 'and compare it with min.isr settings in Zookeeper or default min.isr param '
-                 'if it is specified and there is no settings in Zookeeper for a topic.',
-        )
-        subparser.add_argument(
-            '--default-min-isr',
-            type=int,
-            default=1,
-            help='Default min.isr value for cases without settings in Zookeeper '
-            'for some topics. Default: %(default)s',
-        )
-        return subparser
+        pass
 
     def run_command(self) -> tuple[int, dict[str, Any]]:
         """Replication factor command, checks replication factor settings and compare it with
         min.isr in the cluster."""
-        topics = get_topic_partition_metadata(self.cluster_config.broker_list)
-
-        topics_with_wrong_rf = _find_topics_with_wrong_rp(
-            topics,
-            self.zk,
-            self.args.default_min_isr,
-        )
-
-        errcode = status_code.OK if not topics_with_wrong_rf else status_code.CRITICAL
-        out = _prepare_output(topics_with_wrong_rf, self.args.verbose, self.args.head)
-        return errcode, out
+        pass
 
 
 class TopicDict(TypedDict):

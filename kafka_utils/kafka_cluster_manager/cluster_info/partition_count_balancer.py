@@ -48,22 +48,10 @@ class PartitionCountBalancer(ClusterBalancer):
         self.log = logging.getLogger(self.__class__.__name__)
 
     def _set_arg_default(self, arg: str, value: Any) -> None:
-        if not hasattr(self.args, arg):
-            setattr(self.args, arg, value)
+        pass
 
     def parse_args(self, balancer_args: list[str] | None) -> None:
-        self._set_arg_default('replication_groups', False)
-        self._set_arg_default('brokers', False)
-        self._set_arg_default('leaders', False)
-        self._set_arg_default('max_partition_movements', None)
-        self._set_arg_default('max_movement_size', None)
-        self._set_arg_default('max_leader_changes', None)
-        parser = argparse.ArgumentParser(
-            prog=self.__class__.__name__,
-            description='Balance the cluster based on the number of partitions'
-            ' per broker and replication-group.',
-        )
-        parser.parse_args(balancer_args, self.args)
+        pass
 
     def decommission_brokers(self, broker_ids: list[int]) -> None:
         """Decommission a list of brokers trying to keep the replication group
@@ -72,110 +60,17 @@ class PartitionCountBalancer(ClusterBalancer):
         :param broker_ids: list of string representing valid broker ids in the cluster
         :raises: InvalidBrokerIdError when the id is invalid.
         """
-        groups = set()
-        for b_id in broker_ids:
-            try:
-                broker = self.cluster_topology.brokers[b_id]
-            except KeyError:
-                self.log.error("Invalid broker id %s.", b_id)
-                # Raise an error for now. As alternative we may ignore the
-                # invalid id and continue with the others.
-                raise InvalidBrokerIdError(
-                    f"Broker id {b_id} does not exist in cluster",
-                )
-            broker.mark_decommissioned()
-            assert broker.replication_group is not None
-            groups.add(broker.replication_group)
-
-        for group in groups:
-            self._decommission_brokers_in_group(group)
+        pass
 
     def _decommission_brokers_in_group(self, group: ReplicationGroup) -> None:
         """Decommission the marked brokers of a group."""
-        try:
-            group.rebalance_brokers()
-        except EmptyReplicationGroupError:
-            self.log.warning("No active brokers left in replication group %s", group)
-        for broker in group.brokers:
-            if broker.decommissioned and not broker.empty():
-                # In this case we need to reassign the remaining partitions
-                # to other replication groups
-                self.log.info(
-                    "Broker %s can't be decommissioned within the same "
-                    "replication group %s. Moving partitions to other "
-                    "replication groups.",
-                    broker,
-                    broker.replication_group,
-                )
-                self._force_broker_decommission(broker)
-                # Broker should be empty now
-                if not broker.empty():
-                    # Decommission may be impossible if there are not enough
-                    # brokers to redistributed the replicas.
-                    self.log.error(
-                        "Could not decommission broker %s. "
-                        "Partitions %s cannot be reassigned.",
-                        broker,
-                        broker.partitions,
-                    )
-                    raise BrokerDecommissionError("Broker decommission failed.")
+        pass
 
     def _force_broker_decommission(self, broker: Broker) -> None:
-        available_groups = [
-            rg for rg in self.cluster_topology.rgs.values()
-            if rg is not broker.replication_group
-        ]
-
-        for partition in broker.partitions.copy():  # partitions set changes during loop
-            groups = sorted(
-                available_groups,
-                key=lambda x: x.count_replica(partition),
-            )
-            for group in groups:
-                self.log.debug(
-                    "Try to move partition: %s from broker %s to "
-                    "replication group %s",
-                    partition,
-                    broker,
-                    broker.replication_group,
-                )
-                try:
-                    group.acquire_partition(partition, broker)
-                    break
-                except NotEligibleGroupError:
-                    pass
+        pass
 
     def rebalance(self) -> None:
-        assert self.args is not None
-        if self.args.max_movement_size:
-            self.log.error(
-                '--max-movement-size can not be specified for {balancer}.'
-                ' Exiting.'.format(
-                    balancer=self.__class__.__name__,
-                ),
-            )
-            sys.exit(1)
-
-        if self.args.replication_groups:
-            self.log.info(
-                'Re-balancing replica-count over replication groups: %s',
-                ', '.join(str(rg) for rg in self.cluster_topology.rgs.keys()),
-            )
-            self.rebalance_replication_groups()
-
-        if self.args.brokers:
-            self.log.info(
-                'Re-balancing partition-count across brokers: %s',
-                ', '.join(str(e) for e in self.cluster_topology.brokers.keys()),
-            )
-            self.rebalance_brokers()
-
-        if self.args.leaders:
-            self.log.info(
-                'Re-balancing leader-count across brokers: %s',
-                ', '.join(str(e) for e in self.cluster_topology.brokers.keys()),
-            )
-            self.rebalance_leaders()
+        pass
 
     def rebalance_replication_groups(self) -> None:
         """Rebalance partitions over replication groups.
@@ -185,60 +80,19 @@ class PartitionCountBalancer(ClusterBalancer):
         Second step involves rebalancing partition-count across replication-groups
         of the cluster.
         """
-        # Balance replicas over replication-groups for each partition
-        if any(b.inactive for b in self.cluster_topology.brokers.values()):
-            self.log.error(
-                "Impossible to rebalance replication groups because of inactive "
-                "brokers."
-            )
-            raise RebalanceError(
-                "Impossible to rebalance replication groups because of inactive "
-                "brokers"
-            )
-
-        # Balance replica-count over replication-groups
-        self.rebalance_replicas()
-
-        # Balance partition-count over replication-groups
-        self._rebalance_groups_partition_cnt()
+        pass
 
     # Re-balancing partition count across brokers
     def rebalance_brokers(self) -> None:
         """Rebalance partition-count across brokers within each replication-group."""
-        for rg in self.cluster_topology.rgs.values():
-            rg.rebalance_brokers()
+        pass
 
     def revoke_leadership(self, broker_ids: list[int]) -> None:
         """Revoke leadership for given brokers.
 
         :param broker_ids: List of broker-ids whose leadership needs to be revoked.
         """
-        for b_id in broker_ids:
-            try:
-                broker = self.cluster_topology.brokers[b_id]
-            except KeyError:
-                self.log.error("Invalid broker id %s.", b_id)
-                raise InvalidBrokerIdError(
-                    f"Broker id {b_id} does not exist in cluster",
-                )
-            broker.mark_revoked_leadership()
-
-        assert len(self.cluster_topology.brokers) - len(broker_ids) > 0, "Not " \
-            "all brokers can be revoked for leadership"
-        opt_leader_cnt = len(self.cluster_topology.partitions) // (
-            len(self.cluster_topology.brokers) - len(broker_ids)
-        )
-        # Balanced brokers transfer leadership to their under-balanced followers
-        self.rebalancing_non_followers(opt_leader_cnt)
-
-        # If the broker-ids to be revoked from leadership are still leaders for any
-        # partitions, try to forcefully move their leadership to followers if possible
-        pending_brokers = [
-            b for b in self.cluster_topology.brokers.values()
-            if b.revoked_leadership and b.count_preferred_replica() > 0
-        ]
-        for b in pending_brokers:
-            self._force_revoke_leadership(b)
+        pass
 
     def _force_revoke_leadership(self, broker: Broker) -> None:
         """Revoke the leadership of given broker for any remaining partitions.
@@ -252,44 +106,14 @@ class PartitionCountBalancer(ClusterBalancer):
         5. Notify for any pending owned_partitions whose leader cannot be changed.
         This could be due to replica size 1 or eligible followers are None.
         """
-        owned_partitions = list(filter(
-            lambda p: broker is p.leader,
-            broker.partitions,
-        ))
-        for partition in owned_partitions:
-            if len(partition.replicas) == 1:
-                self.log.error(
-                    "Cannot be revoked leadership for broker {b} for partition {p}. Replica count: 1"
-                    .format(p=partition, b=broker),
-                )
-                continue
-            eligible_followers = [
-                follower for follower in partition.followers
-                if not follower.revoked_leadership
-            ]
-            if eligible_followers:
-                # Pick follower with least leader-count
-                best_fit_follower = min(
-                    eligible_followers,
-                    key=lambda follower: follower.count_preferred_replica(),
-                )
-                partition.swap_leader(best_fit_follower)
-            else:
-                self.log.error(
-                    "All replicas for partition {p} on broker {b} are to be revoked for leadership.".format(
-                        p=partition,
-                        b=broker,
-                    )
-                )
+        pass
 
     # Re-balancing leaders
     def rebalance_leaders(self) -> None:
         """Re-order brokers in replicas such that, every broker is assigned as
         preferred leader evenly.
         """
-        opt_leader_cnt = len(self.cluster_topology.partitions) // len(self.cluster_topology.brokers)
-        # Balanced brokers transfer leadership to their under-balanced followers
-        self.rebalancing_non_followers(opt_leader_cnt)
+        pass
 
     def rebalancing_non_followers(self, opt_cnt: int) -> None:
         """Transfer leadership to any under-balanced followers on the pretext
@@ -312,29 +136,7 @@ class PartitionCountBalancer(ClusterBalancer):
             2. If path found, update UB-broker and delete path-edges (skip-partitions).
             3. Continue with step-1 until all possible paths explored.
         """
-        # Don't include leaders if they are marked for leadership removal
-        under_brokers = list(filter(
-            lambda b: b.count_preferred_replica() < opt_cnt and not b.revoked_leadership,
-            self.cluster_topology.brokers.values(),
-        ))
-        if under_brokers:
-            skip_brokers: list[Broker] = []
-            skip_partitions: list[Partition] = []
-            for broker in under_brokers:
-                skip_brokers.append(broker)
-                broker.request_leadership(opt_cnt, skip_brokers, skip_partitions)
-
-        over_brokers = list(filter(
-            lambda b: b.count_preferred_replica() > opt_cnt + 1,
-            self.cluster_topology.brokers.values(),
-        ))
-        # Any over-balanced brokers tries to donate their leadership to followers
-        if over_brokers:
-            skip_brokers = []
-            used_edges: list[tuple[Partition, Broker, Broker]] = []
-            for broker in over_brokers:
-                skip_brokers.append(broker)
-                broker.donate_leadership(opt_cnt, skip_brokers, used_edges)
+        pass
 
     # Re-balancing partition count across brokers
     def _rebalance_groups_partition_cnt(self) -> None:
@@ -357,63 +159,7 @@ class PartitionCountBalancer(ClusterBalancer):
         5) Move partition-replica from source to destination-broker.
         6) Repeat steps 1) to 5) until groups are balanced or cannot be balanced further.
         """
-        # Segregate replication-groups based on partition-count
-        total_elements = sum(len(rg.partitions) for rg in self.cluster_topology.rgs.values())
-        over_loaded_rgs, under_loaded_rgs = separate_groups(
-            list(self.cluster_topology.rgs.values()),
-            lambda rg: len(rg.partitions),
-            total_elements,
-        )
-        if over_loaded_rgs and under_loaded_rgs:
-            self.cluster_topology.log.info(
-                'Over-loaded replication-groups {over_loaded}, under-loaded '
-                'replication-groups {under_loaded} based on partition-count'
-                .format(
-                    over_loaded=[rg.id for rg in over_loaded_rgs],
-                    under_loaded=[rg.id for rg in under_loaded_rgs],
-                )
-            )
-        else:
-            self.cluster_topology.log.info('Replication-groups are balanced based on partition-count.')
-            return
-
-        # Get optimal partition-count per replication-group
-        opt_partition_cnt, _ = compute_optimum(
-            len(self.cluster_topology.rgs),
-            total_elements,
-        )
-        # Balance replication-groups
-        for over_loaded_rg in over_loaded_rgs:
-            for under_loaded_rg in under_loaded_rgs:
-                # Filter unique partition with replica-count > opt-replica-count
-                # in over-loaded-rgs and <= opt-replica-count in under-loaded-rgs
-                eligible_partitions = set(filter(
-                    lambda partition:
-                    over_loaded_rg.count_replica(partition) >
-                    len(partition.replicas) // len(self.cluster_topology.rgs) and
-                    under_loaded_rg.count_replica(partition) <=
-                    len(partition.replicas) // len(self.cluster_topology.rgs),
-                    over_loaded_rg.partitions,
-                ))
-                # Move all possible partitions
-                for eligible_partition in eligible_partitions:
-                    # The difference of partition-count b/w the over-loaded and under-loaded
-                    # replication-groups should be greater than 1 for convergence
-                    if len(over_loaded_rg.partitions) - len(under_loaded_rg.partitions) > 1:
-                        over_loaded_rg.move_partition_replica(
-                            under_loaded_rg,
-                            eligible_partition,
-                        )
-                    else:
-                        break
-                    # Move to next replication-group if either of the groups got
-                    # balanced, otherwise try with next eligible partition
-                    if (len(under_loaded_rg.partitions) == opt_partition_cnt or
-                            len(over_loaded_rg.partitions) == opt_partition_cnt):
-                        break
-                if len(over_loaded_rg.partitions) == opt_partition_cnt:
-                    # Move to next over-loaded replication-group if balanced
-                    break
+        pass
 
     def add_replica(self, partition_name: tuple[str, int], count: int = 1) -> None:
         """Increase the replication-factor for a partition.
@@ -498,67 +244,4 @@ class PartitionCountBalancer(ClusterBalancer):
         :raises: InvalidReplicationFactorError when count is greater than the
         replication factor of the partition.
         """
-        try:
-            partition = self.cluster_topology.partitions[partition_name]
-        except KeyError:
-            raise InvalidPartitionError(
-                f"Partition name {partition_name} not found",
-            )
-        if partition.replication_factor <= count:
-            raise InvalidReplicationFactorError(
-                "Cannot remove {} replicas. Replication factor is only {}."
-                .format(count, partition.replication_factor)
-            )
-
-        osr = []
-        for broker_id in osr_broker_ids:
-            try:
-                osr.append(self.cluster_topology.brokers[broker_id])
-            except KeyError:
-                raise InvalidBrokerIdError(
-                    f"No broker found with id {broker_id}",
-                )
-
-        non_empty_rgs = [
-            rg
-            for rg in self.cluster_topology.rgs.values()
-            if rg.count_replica(partition) > 0
-        ]
-        rgs_with_osr = [
-            rg
-            for rg in non_empty_rgs
-            if any(b in osr for b in rg.brokers)
-        ]
-
-        for _ in range(count):
-            candidate_rgs = rgs_with_osr or non_empty_rgs
-            total_replicas = sum(
-                rg.count_replica(partition)
-                for rg in candidate_rgs
-            )
-            opt_replica_cnt, _ = compute_optimum(
-                len(candidate_rgs),
-                total_replicas,
-            )
-            over_replicated_rgs = [
-                rg
-                for rg in candidate_rgs
-                if rg.count_replica(partition) > opt_replica_cnt
-            ]
-            candidate_rgs = over_replicated_rgs or candidate_rgs
-            rg = max(candidate_rgs, key=lambda rg: len(rg.partitions))
-
-            osr_in_rg = [b for b in rg.brokers if b in osr]
-            rg.remove_replica(partition, osr_in_rg)
-
-            osr = [b for b in osr if b in partition.replicas]
-            if rg in rgs_with_osr and len(osr_in_rg) == 1:
-                rgs_with_osr.remove(rg)
-            if rg.count_replica(partition) == 0:
-                non_empty_rgs.remove(rg)
-
-        new_leader = min(
-            partition.replicas,
-            key=lambda broker: broker.count_preferred_replica(),
-        )
-        partition.swap_leader(new_leader)
+        pass
